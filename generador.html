@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CitaClick — Generador de páginas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f2edf5;color:#2d2438;display:grid;grid-template-columns:420px 1fr;height:100vh}
+  #panel{padding:24px;overflow-y:auto;background:#fff;box-shadow:2px 0 12px rgba(0,0,0,.08)}
+  h1{font-size:1.3rem;margin-bottom:16px}
+  label{display:block;font-size:.85rem;font-weight:700;margin:12px 0 4px}
+  input,select{width:100%;padding:9px 12px;border:1.5px solid #ddd3e8;border-radius:9px;font-size:.95rem}
+  .fila{display:flex;gap:8px}
+  .serv-row{display:grid;grid-template-columns:1fr 80px 90px 30px;gap:6px;margin-bottom:6px}
+  .serv-row button{border:none;background:#fce4ef;color:#c2185b;border-radius:8px;cursor:pointer;font-weight:700}
+  #add{margin-top:6px;background:#efe7f7;border:none;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600}
+  #desc{width:100%;margin-top:20px;background:#e84393;color:#fff;border:none;padding:14px;border-radius:12px;font-size:1.05rem;font-weight:800;cursor:pointer}
+  #prev{border:none;width:100%;height:100%}
+  small{color:#8a7f96}
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>⚙️ Generador CitaClick</h1>
+  <small>Llena los datos del cliente, revisa la vista previa y descarga su página lista para publicar.</small>
+
+  <label>Nombre del negocio</label><input id="f-nombre" value="Estética Coral">
+  <label>Emoji / logo</label><input id="f-emoji" value="🌺">
+  <label>Descripción corta</label><input id="f-desc" value="Uñas · Pestañas · Peinados — Acapulco">
+  <label>Ubicación y días (badge)</label><input id="f-badge" value="📍 Costa Azul · Lun a Sáb">
+  <label>WhatsApp (10 dígitos, México)</label><input id="f-wa" value="7440000000">
+  <div class="fila">
+    <div style="flex:1"><label>Color principal</label><input type="color" id="f-c1" value="#ff6f61" style="height:40px"></div>
+    <div style="flex:1"><label>Color secundario</label><input type="color" id="f-c2" value="#ff8a80" style="height:40px"></div>
+  </div>
+  <label>Horas disponibles (separadas por coma)</label>
+  <input id="f-horas" value="10:00 am, 11:00 am, 12:00 pm, 1:00 pm, 4:00 pm, 5:00 pm, 6:00 pm">
+  <label>Horario (texto, una línea por renglón con |)</label>
+  <input id="f-horario" value="Lunes a Viernes|10 am – 7 pm, Sábado|10 am – 6 pm, Domingo|Cerrado">
+
+  <label>Servicios</label>
+  <div id="servs"></div>
+  <button id="add">+ Agregar servicio</button>
+
+  <button id="desc">⬇️ Descargar página del cliente</button>
+</div>
+<iframe id="prev"></iframe>
+
+<script>
+const DEF=[["Uñas acrílicas","1 h 30 min",350],["Gelish manos","1 h",250],["Pestañas clásicas","1 h 45 min",400]];
+const servs=document.getElementById('servs');
+function row(n="",d="",p=""){
+  const div=document.createElement('div');div.className='serv-row';
+  div.innerHTML=`<input placeholder="Servicio" value="${n}"><input placeholder="Duración" value="${d}"><input placeholder="Precio" type="number" value="${p}"><button>✕</button>`;
+  div.querySelector('button').onclick=()=>{div.remove();render();};
+  div.querySelectorAll('input').forEach(i=>i.oninput=render);
+  servs.appendChild(div);
+}
+DEF.forEach(s=>row(...s));
+document.getElementById('add').onclick=()=>{row();render();};
+document.querySelectorAll('#panel input').forEach(i=>i.oninput=render);
+
+function getData(){
+  const v=id=>document.getElementById(id).value;
+  return {
+    nombre:v('f-nombre'),emoji:v('f-emoji'),desc:v('f-desc'),badge:v('f-badge'),
+    wa:'521'+v('f-wa').replace(/\D/g,''),c1:v('f-c1'),c2:v('f-c2'),
+    horas:v('f-horas').split(',').map(s=>s.trim()).filter(Boolean),
+    horario:v('f-horario').split(',').map(s=>s.trim().split('|')).filter(a=>a.length===2),
+    servicios:[...servs.querySelectorAll('.serv-row')].map(r=>{
+      const [n,d,p]=[...r.querySelectorAll('input')].map(i=>i.value);
+      return {n,d,p:Number(p)||0};
+    }).filter(s=>s.n)
+  };
+}
+
+function html(d){
+return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${d.nombre} — Agenda tu cita</title>
+<style>
+:root{--c1:${d.c1};--c2:${d.c2};--ink:#33272a;--suave:#faf6f5;--verde:#25D366}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--suave);color:var(--ink);max-width:480px;margin:0 auto;padding-bottom:40px}
+header{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;text-align:center;padding:36px 20px 28px;border-radius:0 0 28px 28px}
+header .logo{font-size:2.6rem}
+h1{font-size:1.6rem;margin:6px 0 4px}
+header p{opacity:.95;font-size:.95rem}
+.badge{background:rgba(255,255,255,.25);border-radius:20px;padding:4px 14px;font-size:.8rem;display:inline-block;margin-top:10px}
+section{padding:20px}
+h2{font-size:1.05rem;margin-bottom:12px;color:var(--c1);text-transform:uppercase;letter-spacing:.5px}
+.serv{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent}
+.serv.sel{border-color:var(--c1)}
+.serv .nom{font-weight:600}.serv .det{font-size:.82rem;color:#8a7575}
+.serv .precio{font-weight:800;color:var(--c1);white-space:nowrap}
+.fila{display:flex;gap:10px}
+select,input[type=date]{flex:1;padding:12px;border-radius:12px;border:1.5px solid #e5dcda;background:#fff;font-size:1rem;color:var(--ink)}
+.btn-wa{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 40px);margin:10px 20px;background:var(--verde);color:#fff;font-size:1.1rem;font-weight:700;padding:16px;border-radius:50px;border:none;cursor:pointer;box-shadow:0 6px 18px rgba(37,211,102,.35)}
+.btn-wa:disabled{background:#b8c9be;box-shadow:none;cursor:not-allowed}
+.horario{background:#fff;border-radius:14px;padding:14px 16px;font-size:.92rem;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.horario div{display:flex;justify-content:space-between;padding:3px 0}
+footer{text-align:center;font-size:.75rem;color:#a99;padding-top:24px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">${d.emoji}</div>
+<h1>${d.nombre}</h1>
+<p>${d.desc}</p>
+<span class="badge">${d.badge}</span>
+</header>
+<section><h2>1 · Elige tu servicio</h2><div id="servicios"></div></section>
+<section><h2>2 · Elige día y hora</h2>
+<div class="fila"><input type="date" id="fecha"><select id="hora"><option value="">Hora…</option>${d.horas.map(h=>`<option>${h}</option>`).join('')}</select></div>
+</section>
+<button class="btn-wa" id="btn" disabled>💬 3 · Agendar por WhatsApp</button>
+<section><h2>Horario</h2><div class="horario">${d.horario.map(h=>`<div><span>${h[0]}</span><strong>${h[1]}</strong></div>`).join('')}</div></section>
+<footer>Página hecha con <a href="https://m.me/61590620241294">CitaClick</a> ✂️📲</footer>
+<script>
+const SERVICIOS=${JSON.stringify(d.servicios)};
+let sel=null;
+const cont=document.getElementById('servicios');
+SERVICIOS.forEach((s,i)=>{
+const el=document.createElement('div');el.className='serv';
+el.innerHTML='<div><div class="nom">'+s.n+'</div><div class="det">⏱ '+s.d+'</div></div><div class="precio">$'+s.p+'</div>';
+el.onclick=()=>{sel=i;document.querySelectorAll('.serv').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');check();};
+cont.appendChild(el);});
+const fecha=document.getElementById('fecha'),hora=document.getElementById('hora'),btn=document.getElementById('btn');
+fecha.min=new Date().toISOString().split('T')[0];
+fecha.onchange=check;hora.onchange=check;
+function check(){btn.disabled=!(sel!==null&&fecha.value&&hora.value);}
+btn.onclick=()=>{
+const s=SERVICIOS[sel];
+const f=new Date(fecha.value+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+const txt='Hola ${d.nombre} ${d.emoji} Quiero agendar:%0A%0A✨ '+s.n+' ($'+s.p+')%0A📅 '+f+'%0A🕐 '+hora.value+'%0A%0A¿Tienen disponible?';
+window.open('https://wa.me/${d.wa}?text='+txt,'_blank');
+};
+<\/script>
+</body>
+</html>`;
+}
+
+function render(){
+  document.getElementById('prev').srcdoc=html(getData());
+}
+document.getElementById('desc').onclick=()=>{
+  const d=getData();
+  const blob=new Blob([html(d)],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=d.nombre.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.html';
+  a.click();
+};
+render();
+</script>
+</body>
+</html>

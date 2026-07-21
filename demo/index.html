@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estética Coral — Agenda tu cita 💅</title>
+<meta name="description" content="Página de ejemplo hecha con CitaClick. Agenda tu cita por WhatsApp en 3 pasos.">
+<style>
+  :root{--c1:#ff6f61;--c2:#ff8a80;--ink:#3a2a2a;--suave:#fff4f2;--verde:#25D366}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--suave);color:var(--ink);max-width:480px;margin:0 auto;padding-bottom:40px}
+  header{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;text-align:center;padding:36px 20px 28px;border-radius:0 0 28px 28px}
+  header .logo{font-size:2.6rem}
+  h1{font-size:1.6rem;margin:6px 0 4px}
+  header p{opacity:.95;font-size:.95rem}
+  .badge{background:rgba(255,255,255,.25);border-radius:20px;padding:4px 14px;font-size:.8rem;display:inline-block;margin-top:10px}
+  section{padding:20px}
+  h2{font-size:1.05rem;margin-bottom:12px;color:var(--c1);text-transform:uppercase;letter-spacing:.5px}
+  .serv{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(58,42,42,.07);cursor:pointer;border:2px solid transparent;transition:border .15s}
+  .serv.sel{border-color:var(--c1);background:#fff0ee}
+  .serv .nom{font-weight:600}
+  .serv .det{font-size:.82rem;color:#8a7575}
+  .serv .precio{font-weight:800;color:var(--c1);white-space:nowrap}
+  .fila{display:flex;gap:10px}
+  select,input[type=date]{flex:1;padding:12px;border-radius:12px;border:1.5px solid #e8d5d2;background:#fff;font-size:1rem;color:var(--ink)}
+  .btn-wa{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 40px);margin:10px 20px;background:var(--verde);color:#fff;font-size:1.1rem;font-weight:700;padding:16px;border-radius:50px;border:none;cursor:pointer;box-shadow:0 6px 18px rgba(37,211,102,.35)}
+  .btn-wa:disabled{background:#b8c9be;box-shadow:none;cursor:not-allowed}
+  .horario{background:#fff;border-radius:14px;padding:14px 16px;font-size:.92rem;box-shadow:0 2px 8px rgba(58,42,42,.07)}
+  .horario div{display:flex;justify-content:space-between;padding:3px 0}
+  /* modal demo */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+  .overlay.on{display:flex}
+  .modal{background:#fff;border-radius:18px;padding:24px;max-width:380px;width:100%}
+  .modal h3{margin-bottom:10px}
+  .burbuja{background:#dcf8c6;border-radius:12px 12px 2px 12px;padding:12px 14px;font-size:.95rem;margin:12px 0;white-space:pre-line}
+  .modal .nota{font-size:.85rem;color:#8a7575;margin-bottom:14px}
+  .modal button{width:100%;padding:12px;border-radius:12px;border:none;background:var(--c1);color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+  .demo-tag{position:fixed;top:10px;right:10px;background:#3a2a2a;color:#fff;font-size:.72rem;padding:5px 12px;border-radius:20px;opacity:.85;z-index:5}
+</style>
+</head>
+<body>
+<div class="demo-tag">PÁGINA DE EJEMPLO · CitaClick</div>
+
+<header>
+  <div class="logo">🌺</div>
+  <h1>Estética Coral</h1>
+  <p>Uñas · Pestañas · Peinados — Acapulco</p>
+  <span class="badge">📍 Costa Azul · Lun a Sáb</span>
+</header>
+
+<section>
+  <h2>1 · Elige tu servicio</h2>
+  <div id="servicios"></div>
+</section>
+
+<section>
+  <h2>2 · Elige día y hora</h2>
+  <div class="fila">
+    <input type="date" id="fecha">
+    <select id="hora">
+      <option value="">Hora…</option>
+      <option>10:00 am</option><option>11:00 am</option><option>12:00 pm</option>
+      <option>1:00 pm</option><option>4:00 pm</option><option>5:00 pm</option><option>6:00 pm</option>
+    </select>
+  </div>
+</section>
+
+<button class="btn-wa" id="btn" disabled>💬 3 · Agendar por WhatsApp</button>
+
+<section>
+  <h2>Horario</h2>
+  <div class="horario">
+    <div><span>Lunes a Viernes</span><strong>10 am – 7 pm</strong></div>
+    <div><span>Sábado</span><strong>10 am – 6 pm</strong></div>
+    <div><span>Domingo</span><strong>Cerrado</strong></div>
+  </div>
+</section>
+
+<div class="overlay" id="ov">
+  <div class="modal">
+    <h3>✅ ¡Así de fácil!</h3>
+    <p class="nota">En tu página real, este mensaje se abriría directo en <strong>tu WhatsApp</strong>, listo para que solo confirmes la cita:</p>
+    <div class="burbuja" id="msj"></div>
+    <p class="nota">Esta es una página de ejemplo de <strong>CitaClick</strong>. La tuya llevaría tu logo, tus colores, tus servicios y tu número.</p>
+    <button onclick="document.getElementById('ov').classList.remove('on')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const SERVICIOS=[
+  {n:"Uñas acrílicas",d:"1 h 30 min",p:350},
+  {n:"Gelish manos",d:"1 h",p:250},
+  {n:"Pestañas clásicas",d:"1 h 45 min",p:400},
+  {n:"Peinado y maquillaje",d:"2 h",p:600},
+  {n:"Corte de puntas",d:"40 min",p:150},
+];
+let sel=null;
+const cont=document.getElementById('servicios');
+SERVICIOS.forEach((s,i)=>{
+  const el=document.createElement('div');
+  el.className='serv';
+  el.innerHTML=`<div><div class="nom">${s.n}</div><div class="det">⏱ ${s.d}</div></div><div class="precio">$${s.p}</div>`;
+  el.onclick=()=>{sel=i;document.querySelectorAll('.serv').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');check();};
+  cont.appendChild(el);
+});
+const fecha=document.getElementById('fecha'),hora=document.getElementById('hora'),btn=document.getElementById('btn');
+fecha.min=new Date().toISOString().split('T')[0];
+fecha.onchange=check;hora.onchange=check;
+function check(){btn.disabled=!(sel!==null&&fecha.value&&hora.value);}
+btn.onclick=()=>{
+  const s=SERVICIOS[sel];
+  const f=new Date(fecha.value+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('msj').textContent=`Hola Estética Coral 🌺 Quiero agendar:\n\n💅 ${s.n} ($${s.p})\n📅 ${f}\n🕐 ${hora.value}\n\n¿Tienen disponible?`;
+  document.getElementById('ov').classList.add('on');
+};
+</script>
+</body>
+</html>
